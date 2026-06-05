@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reef Rescue: High-Fi Asset Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #01040a;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            overflow: hidden; 
+            color: #ffffff;
+            cursor: crosshair;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .ui-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(3, 13, 32, 0.98); 
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 {
+            font-size: 4.5vw;
+            font-weight: 800;
+            color: #00f0ff;
+            text-transform: uppercase;
+            text-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 2rem;
+            color: #00e676;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .content-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(0, 240, 255, 0.2);
+            padding: 25px;
+            border-radius: 16px;
+            max-width: 650px;
+            width: 100%;
+            margin-bottom: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .content-box p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #b0bec5;
+            margin-bottom: 12px;
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 700px;
+        }
+
+        .game-btn {
+            background: #00b0ff;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px rgba(0, 176, 255, 0.3);
+        }
+
+        .game-btn:hover {
+            background: #00f0ff;
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+        }
+
+        .alt-btn {
+            background: #37474f;
+            box-shadow: 0 0 15px rgba(55, 71, 79, 0.3);
+        }
+        .alt-btn:hover {
+            background: #4f5b66;
+            box-shadow: 0 0 25px rgba(79, 91, 102, 0.5);
+        }
+        
+        .danger-btn {
+            background: #b71c1c;
+            box-shadow: 0 0 15px rgba(183, 28, 28, 0.3);
+        }
+        .danger-btn:hover {
+            background: #e53935;
+            box-shadow: 0 0 25px rgba(229, 57, 53, 0.5);
+        }
+
+        /* ADMIN SCREEN & SCREENSHOT SHEET STYLING */
+        .admin-sheet {
+            background: #111722;
+            border: 2px dashed #00f0ff;
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .asset-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .asset-card h4 {
+            color: #64ffda;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        .canvas-container {
+            background-color: #1a2332;
+            background-image: linear-gradient(45deg, #151c28 25%, transparent 25%), linear-gradient(-45deg, #151c28 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #151c28 75%), linear-gradient(-45deg, transparent 75%, #151c28 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            border: 2px solid #263238;
+            border-radius: 6px;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 160px;
+        }
+
+        .asset-canvas {
+            image-rendering: pixelated;
+        }
+
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 650px;
+            margin-bottom: 25px;
+        }
+        .map-card {
+            background: rgba(255,255,255,0.03);
+            border: 2px solid rgba(0, 240, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .map-card:hover, .map-card.selected {
+            background: rgba(0, 240, 255, 0.08);
+            border-color: #00f0ff;
+            box-shadow: 0 0 15px rgba(0,240,255,0.2);
+        }
+        .map-card h4 { color: #00f0ff; font-size: 1.1rem; margin-bottom: 5px; }
+        .map-card p { color: #90a4ae; font-size: 0.85rem; }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .settings-row label { font-size: 1.1rem; color: #cfd8dc; font-weight: 600; }
+        .settings-row input[type="range"] { width: 200px; accent-color: #00f0ff; }
+        .settings-row select {
+            background: #263238; color: white; border: 1px solid #00f0ff;
+            padding: 6px 12px; border-radius: 6px; font-size: 1rem; outline: none;
+        }
+
+        #game-hud {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            pointer-events: none;
+            z-index: 5;
+            background: rgba(2, 10, 25, 0.9);
+            padding: 18px;
+            border-radius: 12px;
+            border-left: 5px solid #00f0ff;
+            font-size: 1.1rem;
+            line-height: 1.7;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        #sub-dashboard {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            pointer-events: none;
+            z-index: 5;
+            background: rgba(2, 10, 25, 0.85);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 8px;
+            padding: 8px 15px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            display: flex;
+            gap: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .dash-metric { display: flex; flex-direction: column; }
+        .dash-label { color: #90a4ae; font-size: 0.7rem; text-transform: uppercase; }
+        .dash-val { color: #00f0ff; font-weight: bold; font-size: 1rem; }
+
+        #fact-banner {
+            position: absolute;
+            bottom: -150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            background: rgba(4, 24, 48, 0.95);
+            border: 2px solid #64ffda;
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.8);
+            z-index: 99;
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #fact-banner.active { bottom: 30px; }
+        .fact-avatar { font-size: 2.2rem; }
+        .fact-body h5 { color: #64ffda; font-size: 1rem; margin-bottom: 2px; text-transform: uppercase; }
+        .fact-body p { color: #cfd8dc; font-size: 0.85rem; line-height: 1.4; }
+
+        .key-binds {
+            display: inline-block;
+            background: #37474f;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+            border-bottom: 3px solid #263238;
+        }
+
+        #achievement-popup {
+            position: absolute;
+            bottom: -150px;
+            right: 30px;
+            background: linear-gradient(135deg, #001233 0%, #002266 100%);
+            border: 2px solid #00e676;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            width: 380px;
+            box-shadow: 0 10px 30px rgba(0,230,118,0.3);
+            z-index: 100;
+            transition: bottom 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #achievement-popup.active { bottom: 30px; }
+        .ach-icon { font-size: 2.5rem; }
+        .ach-text h4 { color: #00e676; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
+        .ach-text p { color: #b0bec5; font-size: 0.95rem; }
+
+        .glossary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 850px;
+            width: 100%;
+            margin-bottom: 20px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .glossary-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(0,240,255,0.1);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .glossary-card.locked { opacity: 0.4; filter: grayscale(1); }
+        .g-avatar { width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+        .g-info h4 { color: #00f0ff; margin-bottom: 3px; font-size: 0.95rem; }
+        .g-info p { color: #b0bec5; font-size: 0.8rem; line-height: 1.3; }
+
+        .ach-mini-list {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            max-height: 140px;
+            overflow-y: auto;
+            padding: 5px;
+            width: 100%;
+            max-width: 850px;
+        }
+        .ach-badge {
+            background: rgba(0,0,0,0.4);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #666;
+        }
+        .ach-badge.unlocked {
+            border-color: #ffd700;
+            color: #ffd700;
+            background: rgba(255,215,0,0.05);
+        }
+
+        .cinema-bar {
+            position: absolute;
+            left: 0; width: 100%; height: 0;
+            background: #000000; z-index: 8;
+            transition: height 0.8s cubic-bezier(0.075, 0.82, 0.165, 1);
+        }
+        #cinema-top { top: 0; }
+        #cinema-bottom { bottom: 0; }
+        body.cinematic .cinema-bar { height: 10vh; }
+    </style>
+</head>
+<body>
+
+    <div id="cinema-top" class="cinema-bar"></div>
+    <div id="cinema-bottom" class="cinema-bar"></div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="screen-main-menu" class="ui-screen">
+        <h1>Reef Rescue</h1>
+        <div style="font-weight: bold; color: #64ffda; margin-bottom: 10px; letter-spacing: 1px; font-size:0.9rem;">OFFICIAL AFTER-VISIT ACTIVITY FOR THE DEEP</div>
+        <div class="content-box">
+            <p>Our oceans are under heavy duress. Ghost fishing nets trap marine life, and synthetic plastics contaminate coral habitats.</p>
+            <p style="font-size:0.9rem; color:#00e5ff;">[Tip: Tap the 'M' key here to launch the Admin Sprite Deck]</p>
+        </div>
+        <div class="btn-container">
+            <button class="game-btn" onclick="showTutorial()">Begin Operation</button>
+            <button class="game-btn alt-btn" onclick="openMapSelection()">Select Mission Grid</button>
+            <button class="game-btn alt-btn" onclick="showGlossary()">Data & Achievements</button>
+            <button class="game-btn alt-btn" onclick="openSettings('main')">⚙️ Settings</button>
+        </div>
+    </div>
+
+    <div id="screen-admin" class="ui-screen hidden" style="background:#090d14;">
+        <h2 style="color:#00f0ff; margin-bottom:5px;">Admin Sprite Studio</h2>
+        <p style="color:#90a4ae; font-family:monospace; margin-bottom:20px; font-size:0.9rem;">Clean 16-Bit high-resolution pixel matrices compiled at a 4x layout scale.</p>
+        
+        <div class="admin-sheet">
+            <div class="asset-card">
+                <h4>Submersible Hull</h4>
+                <div class="canvas-container"><canvas id="c-sub" class="asset-canvas"></canvas></div>
+            </div>
+            <div class="asset-card">
+                <h4>Sea Turtle</h4>
+                <div class="canvas-container"><canvas id="c-turtle" class="asset-canvas"></canvas></div>
+            </div>
+            <div class="asset-card">
+                <h4>Hammerhead Shark</h4>
+                <div class="canvas-container"><canvas id="c-shark" class="asset-canvas"></canvas></div>
+            </div>
+            <div class="asset-card">
+                <h4>Manta Ray</h4>
+                <div class="canvas-container"><canvas id="c-ray" class="asset-canvas"></canvas></div>
+            </div>
+            <div class="asset-card">
+                <h4>Plastic Debris</h4>
+                <div class="canvas-container"><canvas id="c-trash" class="asset-canvas"></canvas></div>
+            </div>
+            <div class="asset-card">
+                <h4>Industrial Sea Mine</h4>
+                <div class="canvas-container"><canvas id="c-mine" class="asset-canvas"></canvas></div>
+            </div>
+        </div>
+
+        <button class="game-btn danger-btn" onclick="closeAdminPanel()">Exit Admin Panel</button>
+    </div>
+
+    <div id="screen-map-select" class="ui-screen hidden">
+        <h2>Select Mission Grid</h2>
+        <div class="map-grid" id="map-selection-target"></div>
+        <div class="btn-container">
+            <button class="game-btn" onclick="confirmMapSelection()">Lock Coordinates & Continue</button>
+            <button class="game-btn alt-btn" onclick="closeMapSelection()">Back to Base</button>
+        </div>
+    </div>
+
+    <div id="screen-settings" class="ui-screen hidden">
+        <h2>System Configuration</h2>
+        <div class="content-box" style="max-width: 500px;">
+            <div class="settings-row">
+                <label for="volume-slider">Master SFX Volume</label>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" oninput="updateVolumeSettings(this.value)">
+            </div>
+            <div class="settings-row">
+                <label for="audio-style-select">Acoustic Driver</label>
+                <select id="audio-style-select" onchange="updateAudioStyleSettings(this.value)">
+                    <option value="cyber">Cyber Acoustic Synth</option>
+                    <option value="retro">Retro 8-Bit Beeps</option>
+                </select>
+            </div>
+        </div>
+        <button class="game-btn alt-btn" onclick="closeSettings()">Save & Close</button>
+    </div>
+
+    <div id="screen-tutorial" class="ui-screen hidden">
+        <h2>Submersible Pilot Briefing</h2>
+        <div class="content-box">
+            <p><strong>Navigation:</strong> Use <span class="key-binds">W A S D</span> or <span class="key-binds">Arrow Keys</span>.</p>
+            <p><strong>Debris Extraction:</strong> Intercept floating crumpled plastic waste.</p>
+            <p><strong>Wildlife Rescue:</strong> Hit trapped animals to slice ghost nets free.</p>
+            <p><strong>Extraction Point:</strong> Head all the way to the right side anytime to finish your sweep!</p>
+        </div>
+        <button class="game-btn" onclick="pressStartGame()">Dive into Deep Ocean</button>
+    </div>
+
+    <div id="screen-glossary" class="ui-screen hidden">
+        <h2>Marine Life & Achievement Log</h2>
+        <div class="glossary-grid" id="glossary-render-target"></div>
+        <h3>Global Achievements</h3>
+        <div class="ach-mini-list" id="ach-badge-target"></div>
+        <br>
+        <button class="game-btn alt-btn" onclick="hideGlossary()">Return to Menu</button>
+    </div>
+
+    <div id="screen-pause" class="ui-screen hidden" style="background: rgba(3, 13, 32, 0.85);">
+        <h1 style="color: #ffb300; text-shadow: 0 0 15px rgba(255,179,0,0.4);">System Paused</h1>
+        <div class="content-box" style="max-width: 400px; padding: 20px;">
+            <p>Restoration grid frozen.</p>
+            <p style="font-size: 0.95rem; color:#90a4ae;">Press ESC or P again to resume operation sweeps.</p>
+        </div>
+        <div class="btn-container">
+            <button class="game-btn" onclick="togglePauseState()">Resume Mission</button>
+            <button class="game-btn alt-btn" onclick="openSettings('pause')">⚙️ Settings</button>
+            <button class="game-btn danger-btn" onclick="abortToMainMenu()">Abort to Menu</button>
+        </div>
+    </div>
+
+    <div id="screen-end" class="ui-screen hidden">
+        <h1 id="end-title">Mission Evaluation</h1>
+        <div class="content-box" id="end-statistics"></div>
+        <div class="btn-container">
+            <button class="game-btn" onclick="pressStartGame()">Redeploy parameters</button>
+            <button class="game-btn alt-btn" onclick="abortToMainMenu()">Return to Main Menu</button>
+        </div>
+    </div>
+
+    <div id="game-hud" class="hidden">
+        <div style="font-size:0.85rem; letter-spacing:1px; color:#ffffff; font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 4px; display: inline-block; margin-bottom: 5px;" id="hud-biome-name">BIOME: LOADING...</div>
+        <div>Reef Health Index: <span id="hud-reef-health" style="color:#00e676; font-weight:bold;">0</span></div>
+        <div>Plastic Collected: <span id="hud-trash-count">0 / 0</span></div>
+        <div>Sub Hull Integrity: <span id="hud-hull-health" style="color:#00e676; font-weight:bold;">100%</span></div>
+        <div style="font-size:0.8rem; color:#b0bec5; margin-top:5px; border-top:1px solid rgba(255,255,255,0.1); padding-top:4px;">
+            [P] Pause Grid System
+        </div>
+    </div>
+
+    <div id="sub-dashboard" class="hidden">
+        <div class="dash-metric">
+            <span class="dash-label">ENG SPEED</span>
+            <span class="dash-val" id="dash-speed-val">0 KN</span>
+        </div>
+        <div class="dash-metric">
+            <span class="dash-label">DEPTH</span>
+            <span class="dash-val" id="dash-depth-val">45M</span>
+        </div>
+    </div>
+
+    <div id="fact-banner">
+        <div class="fact-avatar" id="fact-popup-icon">🐢</div>
+        <div class="fact-body">
+            <h5 id="fact-popup-title">SPECIES LIBERATED</h5>
+            <p id="fact-popup-text">Fact details print context here natively...</p>
+        </div>
+    </div>
+
+    <div id="achievement-popup">
+        <div class="ach-icon">🏆</div>
+        <div class="ach-text">
+            <h4>Achievement Unlocked!</h4>
+            <p id="ach-popup-desc">First Dive Record registered.</p>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // 1. ENGINE INITIALIZATION & ENGINE CLOCK
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let displayWidth, displayHeight;
+    function adjustScreenDimensions() {
+        displayWidth = window.innerWidth;
+        displayHeight = window.innerHeight;
+        canvas.width = displayWidth;
+        canvas.height = displayHeight;
+    }
+    window.addEventListener('resize', adjustScreenDimensions);
+    adjustScreenDimensions(); 
+
+    let lastTime = performance.now();
+    let dt = 0; 
+    let isGameRunning = false;
+    let isGamePaused = false;
+    let settingsOriginSource = 'main';
+
+    let masterSoundVolume = 0.5;
+    let soundSynthesisStyle = 'cyber';
+    let totalPlasticsCollectedEver = 0;
+
+    const menuScreen = document.getElementById('screen-main-menu');
+    const adminScreen = document.getElementById('screen-admin');
+    const mapSelectScreen = document.getElementById('screen-map-select');
+    const settingsScreen = document.getElementById('screen-settings');
+    const tutorialScreen = document.getElementById('screen-tutorial');
+    const glossaryScreen = document.getElementById('screen-glossary');
+    const pauseScreen = document.getElementById('screen-pause');
+    const endScreen = document.getElementById('screen-end');
+    const liveHUD = document.getElementById('game-hud');
+    const subDash = document.getElementById('sub-dashboard');
+
+    // ==========================================
+    // 2. HIGH-FIDELITY PIXEL ART MATRIX TABLES
+    // ==========================================
+    const PIXEL_MAPS = {
+        sub: [
+            "..........kkkkk.........",
+            "........kkLLLLLkk.......",
+            "........kLLLLLLLk.......",
+            "......kkkLLkkkLLkkk.....",
+            ".....kdddYkCCkYYdddk....",
+            "....kdYYYYkCCkYYYYYdk...",
+            "kkkkdYYYYYYkkYYYYYYYdk..",
+            "krrkdYYYYYYYYYYYYYYYdk..",
+            "krrkdYYYYYYYYYYYYYYYdk..",
+            "kkkkdYYYYYYYYYYYYYYYdk..",
+            "....kdYYYYYYYYYYYYYdk...",
+            ".....kdddYYYYYYYdddk....",
+            "......kkkdYYYYYdkkk.....",
+            "........kddddddk........",
+            ".........kkkkkk........."
+        ],
+        trash: [
+            "....kkkk....",
+            "...kBBBBk...",
+            "...kbbbbk...",
+            "....kkkk....",
+            "..kkWWWWkk..",
+            ".kWWWWWWWWk.",
+            ".kWwWwwWwWk.",
+            ".kWwWwwWwWk.",
+            ".kWwWwwWwWk.",
+            ".kWwWwwWwWk.",
+            ".kWWWWWWWWk.",
+            "..kkkkkkkk.."
+        ],
+        turtle: [
+            "......kkkkkk......",
+            "....kkGGGGGGkk....",
+            "...kGGgGgGgGGk....",
+            "..kGGgGgGgGgGGk...",
+            ".kGGkkkkkkkkGGk...",
+            "kGGkXXXXXXXXkGGk..",
+            "kGkXXXXXXXXXXkGk..",
+            "kGkXXxxXXxxXXkGk..",
+            "kGkXXXXXXXXXXkGk..",
+            "kGGkXXXXXXXXkGGk..",
+            ".kGGkkkkkkkkGGk...",
+            "..kGGgGgGgGgGGk...",
+            "...kGGgGgGgGGk....",
+            "....kkGGGGGGkk...."
+        ],
+        shark: [
+            "............kk..........",
+            "...........kSSk.........",
+            "..........kSSSSk........",
+            ".........kSSSSSSk.......",
+            "kk......kSSSSSSSk.......",
+            "kSkkkkkkSSSSSSSSk.......",
+            "kSSSSSSSSSSSSSSSkkk.....",
+            ".kSSSSSSSSSSSSSSSSSSkk..",
+            "..kSssSssSssSssSssSSSkW.",
+            "...kssssssssssssssSSkW..",
+            "....kksssssssssssskk....",
+            "......kkkkkSskkkkk......",
+            "..........kSSk..........",
+            ".........kSSk...........",
+            ".........kk............."
+        ],
+        mantaray: [
+            "........kk........",
+            ".......kCCk.......",
+            ".....kkCCCCkk.....",
+            "....kCCCCCCCCk....",
+            "kkkkCCCCCCCCCCkkkk",
+            "kCCCCCCCCCCCCCCkCk",
+            ".kCCcCCcCCcCCcCCk.",
+            "..kcccccccccckk...",
+            "....kkcccckk......",
+            "......kcck........",
+            "......kcck........",
+            "......kk.........."
+        ],
+        mine: [
+            "......kkkk......",
+            "....kkrrrrkk....",
+            "...krrrrrrrrk...",
+            "..krrRrrRrrRrrk.",
+            ".krrRkkkkkkRrrk.",
+            ".krrRkKKKKkRrrk.",
+            ".krrRkKKKKkRrrk.",
+            ".krrRkkkkkkRrrk.",
+            "..krrRrrRrrRrrk.",
+            "...krrrrrrrrk...",
+            "....kkrrrrkk....",
+            "......kkkk......"
+        ]
+    };
+
+    const PIXEL_COLOR_PALETTE = {
+        '.': 'transparent', 'k': '#0a0d14',
+        'Y': '#fdd835', 'd': '#f57f17', 'L': '#eceff1', 'C': '#00e5ff', 'r': '#d32f2f',
+        'B': '#1e88e5', 'b': '#1565c0', 'W': '#ffffff', 'w': '#cfd8dc',
+        'G': '#4caf50', 'g': '#2e7d32', 'X': '#8d6e63', 'x': '#4e342e',
+        'S': '#90a4ae', 's': '#455a64',
+        'C': '#37474f', 'c': '#263238',
+        'R': '#ff1744', 'K': '#212121'
+    };
+
+    function renderPixelSprite(matrixKey, startX, startY, pixelBlockScale, customCtx) {
+        const targetCtx = customCtx || ctx;
+        const matrix = PIXEL_MAPS[matrixKey];
+        if (!matrix) return;
+        
+        targetCtx.save();
+        targetCtx.translate(startX, startY);
+        
+        const rowCount = matrix.length;
+        const colCount = matrix[0].length;
+        
+        const offsetX = -(colCount * pixelBlockScale) / 2;
+        const offsetY = -(rowCount * pixelBlockScale) / 2;
+        
+        for (let r = 0; r < rowCount; r++) {
+            for (let c = 0; c < colCount; c++) {
+                const charCode = matrix[r][c];
+                const colorValue = PIXEL_COLOR_PALETTE[charCode];
+                if (colorValue && colorValue !== 'transparent') {
+                    targetCtx.fillStyle = colorValue;
+                    targetCtx.fillRect(
+                        Math.floor(offsetX + (c * pixelBlockScale)), 
+                        Math.floor(offsetY + (r * pixelBlockScale)), 
+                        pixelBlockScale, 
+                        pixelBlockScale
+                    );
+                }
+            }
+        }
+        targetCtx.restore();
+    }
+
+    // ==========================================
+    // 3. ADMIN PANEL DRAWING ROUTINES
+    // ==========================================
+    function checkAdminAccessPrompt() {
+        if (!menuScreen.classList.contains('hidden')) {
+            const pass = prompt("Enter Administration Code:");
+            if (pass === "2007") {
+                launchAdminPanel();
+            } else if (pass !== null) {
+                alert("Invalid Access Credentials.");
+            }
+        }
+    }
+
+    function launchAdminPanel() {
+        menuScreen.classList.add('hidden');
+        adminScreen.classList.remove('hidden');
+
+        const targets = [
+            { id: 'c-sub', key: 'sub' },
+            { id: 'c-turtle', key: 'turtle' },
+            { id: 'c-shark', key: 'shark' },
+            { id: 'c-ray', key: 'mantaray' },
+            { id: 'c-trash', key: 'trash' },
+            { id: 'c-mine', key: 'mine' }
+        ];
+
+        targets.forEach(t => {
+            const c = document.getElementById(t.id);
+            const cCtx = c.getContext('2d');
+            const matrix = PIXEL_MAPS[t.key];
+            
+            c.width = matrix[0].length * 4;
+            c.height = matrix.length * 4;
+            cCtx.imageSmoothingEnabled = false;
+            cCtx.clearRect(0,0,c.width,c.height);
+            
+            renderPixelSprite(t.key, c.width/2, c.height/2, 4, cCtx);
+        });
+    }
+
+    function closeAdminPanel() {
+        adminScreen.classList.add('hidden');
+        menuScreen.classList.remove('hidden');
+    }
+
+    // ==========================================
+    // 4. BIOLOGICAL DATA & EXPANDED ACHIEVEMENTS
+    // ==========================================
+    const marineSpeciesDatabase = {
+        turtle: { name: "Sea Turtle", icon: "🐢", type: "turtle", color: "#2e7d32", fact: "Over 52% of world sea turtles have consumed plastic waste, mistaking floating bags for jellyfish.", unlocked: false },
+        mantaray: { name: "Manta Ray", icon: "🐟", type: "mantaray", color: "#006064", fact: "Manta rays filter-feed down microplastics, blocking their digestive track and toxicating tissue lines.", unlocked: false },
+        shark: { name: "Hammerhead Shark", icon: "🦈", type: "shark", color: "#455a64", fact: "Apex predators accumulate heavy toxins by eating smaller reef fish that have ingested toxic plastic chemical elements.", unlocked: false },
+        whale: { name: "Blue Whale", icon: "🐋", type: "sub", color: "#0d47a1", fact: "A single deep-diving blue whale swallows up to 10 million microplastic particles daily via filter foraging loops.", unlocked: false }
+    };
+
+    const globalAchievementsDatabase = {
+        firstDive: { title: "First Dive", desc: "Initiated an underwater cleanup scan.", unlocked: false },
+        janitor: { title: "Janitor of the Deep", desc: "Extracted 100% of plastic trash in a mission.", unlocked: false },
+        liberator: { title: "Fauna Liberator", desc: "Successfully cut free all trapped reef wildlife.", unlocked: false },
+        biologist: { title: "Expert Biologist", desc: "Decoded all marine profiles.", unlocked: false },
+        deity: { title: "Ocean Deity", desc: "Restored a zone without taking damage from industrial mines.", unlocked: false },
+        wreckDiver: { title: "Sunken Explorer", desc: "Deployed exploration protocols into the Sunken Galleon wreck.", unlocked: false },
+        exocist: { title: "Exorcist of the Deep", desc: "Freed 3 or more trapped animals in a single level run.", unlocked: false },
+        hydrofoil: { title: "Hydrofoil Module", desc: "Pushed your engine limits up to max hydrofoil speeds (26+ KN).", unlocked: false },
+        ironHull: { title: "Iron Hull Reserve", desc: "Safely made tactical exit with less than 20% hull left.", unlocked: false },
+        plasticTitan: { title: "Plastic Titan", desc: "Extracted over 50 total pieces of plastic debris across your career.", unlocked: false }
+    };
+
+    function loadSavedData() {
+        try {
+            const savedSpecs = localStorage.getItem('deep_species');
+            const savedAchs = localStorage.getItem('deep_achievements');
+            const savedTotalTrash = localStorage.getItem('deep_total_trash');
+            if (savedSpecs) {
+                const parsed = JSON.parse(savedSpecs);
+                Object.keys(parsed).forEach(k => { if(marineSpeciesDatabase[k]) marineSpeciesDatabase[k].unlocked = parsed[k]; });
+            }
+            if (savedAchs) {
+                const parsed = JSON.parse(savedAchs);
+                Object.keys(parsed).forEach(k => { if(globalAchievementsDatabase[k]) globalAchievementsDatabase[k].unlocked = parsed[k]; });
+            }
+            if (savedTotalTrash) totalPlasticsCollectedEver = parseInt(savedTotalTrash, 10) || 0;
+        } catch(e) {}
+    }
+
+    function saveCurrentDataToBrowser() {
+        try {
+            const specsState = {}; Object.keys(marineSpeciesDatabase).forEach(k => specsState[k] = marineSpeciesDatabase[k].unlocked);
+            const achsState = {}; Object.keys(globalAchievementsDatabase).forEach(k => achsState[k] = globalAchievementsDatabase[k].unlocked);
+            localStorage.setItem('deep_species', JSON.stringify(specsState));
+            localStorage.setItem('deep_achievements', JSON.stringify(achsState));
+            localStorage.setItem('deep_total_trash', totalPlasticsCollectedEver.toString());
+        } catch(e) {}
+    }
+
+    function recalculateUniqueCounts() {
+        let uniqueUnlockedSpeciesCount = Object.values(marineSpeciesDatabase).filter(v => v.unlocked).length;
+        if (uniqueUnlockedSpeciesCount >= 4) triggerAchievementUnlock('biologist');
+        if (totalPlasticsCollectedEver >= 50) triggerAchievementUnlock('plasticTitan');
+    }
+
+    function triggerAchievementUnlock(key) {
+        if (globalAchievementsDatabase[key] && !globalAchievementsDatabase[key].unlocked) {
+            globalAchievementsDatabase[key].unlocked = true;
+            saveCurrentDataToBrowser();
+            playEnhancedAudio('achievement');
+            const pop = document.getElementById('achievement-popup');
+            document.getElementById('ach-popup-desc').innerText = globalAchievementsDatabase[key].title + ": " + globalAchievementsDatabase[key].desc;
+            pop.classList.add('active');
+            setTimeout(() => { pop.classList.remove('active'); }, 4000);
+        }
+    }
+
+    loadSavedData();
+
+    // ==========================================
+    // 5. POLYPHONIC AUDIO SYNTHESIZER
+    // ==========================================
+    let audioCtx = null;
+    function initAudioEngine() { 
+        if (!audioCtx) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) { console.log("Web Audio Context failure."); }
+        } 
+    }
+
+    function playEnhancedAudio(soundType) {
+        try {
+            if (!audioCtx || masterSoundVolume <= 0) return;
+            let now = audioCtx.currentTime;
+
+            if (soundStylePreset === 'retro') {
+                if (soundType === 'collect') playLegacyBeep(587.33, 'sine', 0.15, 0.08);
+                if (soundType === 'rescue') playLegacyBeep(659.25, 'triangle', 0.2, 0.1);
+                if (soundType === 'explosion') playLegacyBeep(100, 'sawtooth', 0.3, 0.2);
+                if (soundType === 'achievement' || soundType === 'victory') playLegacyBeep(880, 'sine', 0.2, 0.4);
+                return;
+            }
+
+            if (soundType === 'collect') {
+                buildSynthNode(523.25, 'sine', masterSoundVolume * 0.4, 0.12);
+                buildSynthNode(659.25, 'sine', masterSoundVolume * 0.3, 0.15);
+            } 
+            else if (soundType === 'rescue') {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(1320, now + 0.15);
+                gain.gain.setValueAtTime(masterSoundVolume * 0.5, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } 
+            else if (soundType === 'explosion') {
+                buildSynthNode(70, 'sawtooth', masterSoundVolume * 0.7, 0.35);
+                buildSynthNode(110, 'triangle', masterSoundVolume * 0.5, 0.2);
+            } 
+            else if (soundType === 'achievement') {
+                buildSynthNode(587.33, 'sine', masterSoundVolume * 0.4, 0.1);
+                setTimeout(() => buildSynthNode(783.99, 'sine', masterSoundVolume * 0.4, 0.1), 60);
+                setTimeout(() => buildSynthNode(1174.66, 'sine', masterSoundVolume * 0.5, 0.2), 120);
+            }
+            else if (soundType === 'victory') {
+                buildSynthNode(523.25, 'sine', masterSoundVolume * 0.3, 0.5);
+                buildSynthNode(659.25, 'sine', masterSoundVolume * 0.3, 0.5);
+                buildSynthNode(783.99, 'sine', masterSoundVolume * 0.3, 0.5);
+            }
+        } catch(e) {}
+    }
+
+    function buildSynthNode(freq, type, volume, duration) {
+        let now = audioCtx.currentTime;
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.linearRampToValueAtTime(0, now + duration);
+        osc.start(now); osc.stop(now + duration);
+    }
+
+    function playLegacyBeep(freq, type, volume, duration) {
+        buildSynthNode(freq, type, volume * masterSoundVolume, duration);
+    }
+
+    // ==========================================
+    // 6. ENVIRONMENT & GENERAL PROPERTIES
+    // ==========================================
+    let worldCameraX = 0;
+    const totalLevelWidth = 6000; 
+
+    let reefHealthIndex = 0;
+    let submarineHull = 100;
+    let collectedTrashAmount = 0;
+    let targetTrashRequirement = 15;
+    let rescuedAnimalsCounter = 0;
+    let sufferedMineHits = false; 
+
+    let selectedBiomeIndex = -1; 
+    let activeBiome = {}; 
+    const biomeConfigurations = [
+        { name: "SUNLIT CORAL SHELF", topColor: "#00b0ff", bottomColor: "#004d40", floraColors: ['#00e676', '#aeea00', '#00b0ff'] },
+        { name: "RADIOACTIVE TRENCH", topColor: "#112e12", bottomColor: "#aeea00", floraColors: ['#ffd600', '#ff6d00', '#2e7d32'] },
+        { name: "MIDNIGHT ABYSSAL TIER", topColor: "#1a0033", bottomColor: "#050010", floraColors: ['#d500f9', '#00e5ff', '#aa00ff'] },
+        { name: "SUNKEN GALLEON WRECK", topColor: "#081c30", bottomColor: "#1a1202", floraColors: ['#ff9100', '#ffd700', '#cfd8dc'] }
+    ];
+
+    let arrayTrash = []; let arrayAnimals = []; let arrayHazards = [];
+    let arrayParticles = []; let arrayFloatyText = []; let arraySceneryFlora = [];
+    let arrayBackgroundFish = []; let arrayNetFragments = []; 
+
+    const inputKeys = {};
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase(); inputKeys[k] = true;
+        if (e.key === 'Escape' || k === 'p') togglePauseState();
+        if (k === 'm') checkAdminAccessPrompt();
+    });
+    window.addEventListener('keyup', e => inputKeys[e.key.toLowerCase()] = false);
+
+    // ==========================================
+    // 7. VEHICLE CONTROLLER OBJECT
+    // ==========================================
+    const ecoSubmersible = {
+        x: 200, y: displayHeight / 2,
+        engineSpeed: 480, currentKnots: 0,
+
+        updateMovement(modifier) {
+            let isMoving = false;
+            if (inputKeys['w'] || inputKeys['arrowup']) { this.y -= this.engineSpeed * modifier; isMoving = true; }
+            if (inputKeys['s'] || inputKeys['arrowdown']) { this.y += this.engineSpeed * modifier; isMoving = true; }
+            if (inputKeys['a'] || inputKeys['arrowleft']) { this.x -= this.engineSpeed * modifier; isMoving = true; }
+            if (inputKeys['d'] || inputKeys['arrowright']) { this.x += this.engineSpeed * modifier; isMoving = true; }
+
+            let targetKnots = isMoving ? 24 + Math.floor(Math.random() * 4) : 0;
+            this.currentKnots += (targetKnots - this.currentKnots) * (6 * modifier);
+
+            if (this.currentKnots >= 26) triggerAchievementUnlock('hydrofoil');
+
+            if (this.y < 60) this.y = 60;
+            if (this.y > displayHeight - 70) this.y = displayHeight - 70;
+            if (this.x < 60) this.x = 60;
+            if (this.x > totalLevelWidth - 150) this.x = totalLevelWidth - 150;
+
+            let desiredCameraPos = this.x - (displayWidth / 3);
+            worldCameraX += (desiredCameraPos - worldCameraX) * (4.8 * modifier); 
+            
+            if (worldCameraX < 0) worldCameraX = 0;
+            if (worldCameraX > totalLevelWidth - displayWidth) worldCameraX = totalLevelWidth - displayWidth;
+
+            if (Math.random() < 25 * modifier) {
+                arrayParticles.push({
+                    x: this.x - 45, y: this.y + 4,
+                    moveX: -120 - (Math.random() * 60), moveY: -20 - (Math.random() * 40),
+                    remainingLife: 1.0, isBubble: true, size: Math.random() * 2 + 1
+                });
+            }
+        },
+
+        renderSprite() {
+            renderPixelSprite('sub', this.x - worldCameraX, this.y, 3);
+        }
+    };
+
+    // ==========================================
+    // 8. PROCEDURAL MAP SPAWNER HOOKS
+    // ==========================================
+    function assembleOceanLevel() {
+        document.body.classList.remove('cinematic');
+        ecoSubmersible.x = 200; ecoSubmersible.y = displayHeight / 2;
+        worldCameraX = 0; reefHealthIndex = 0; submarineHull = 100;
+        collectedTrashAmount = 0; rescuedAnimalsCounter = 0; sufferedMineHits = false;
+
+        arrayTrash = []; arrayAnimals = []; arrayHazards = [];
+        arrayParticles = []; arrayFloatyText = []; arraySceneryFlora = [];
+        arrayBackgroundFish = []; arrayNetFragments = [];
+
+        if (selectedBiomeIndex === -1) {
+            activeBiome = biomeConfigurations[Math.floor(Math.random() * biomeConfigurations.length)];
+        } else {
+            activeBiome = biomeConfigurations[selectedBiomeIndex];
+        }
+        
+        document.getElementById('hud-biome-name').innerText = `BIOME: ${activeBiome.name}`;
+        if (activeBiome.name === "SUNKEN GALLEON WRECK") triggerAchievementUnlock('wreckDiver');
+
+        for(let i = 0; i < 24; i++) {
+            arrayBackgroundFish.push({
+                x: Math.random() * totalLevelWidth, y: 100 + Math.random() * (displayHeight - 200),
+                speed: 80 + Math.random() * 60, scale: Math.random() * 6 + 4, frequencySeed: Math.random() * 100
+            });
+        }
+
+        for (let i = 0; i < 65; i++) {
+            arraySceneryFlora.push({
+                x: Math.random() * totalLevelWidth, y: displayHeight, bladeHeight: 70 + Math.random() * 160,
+                colorTint: activeBiome.floraColors[Math.floor(Math.random() * activeBiome.floraColors.length)],
+                swayFrequencyOffset: Math.random() * 200
+            });
+        }
+
+        for (let i = 0; i < targetTrashRequirement; i++) {
+            arrayTrash.push({ x: 700 + (i * 320) + (Math.random() * 120), y: 120 + Math.random() * (displayHeight - 240), hitRadius: 25, isCleaned: false });
+        }
+
+        const availablePoolKeys = Object.keys(marineSpeciesDatabase);
+        for (let i = 0; i < 4; i++) {
+            arrayAnimals.push({
+                x: 1200 + (i * 1200) + (Math.random() * 300), y: 150 + Math.random() * (displayHeight - 300),
+                hitRadius: 35, isFree: false, dbRefKey: availablePoolKeys[i % availablePoolKeys.length]
+            });
+        }
+
+        for (let i = 0; i < 18; i++) {
+            arrayHazards.push({ x: 900 + (i * 280) + (Math.random() * 140), y: 100 + Math.random() * (displayHeight - 200), hitRadius: 22 });
+        }
+    }
+
+    // ==========================================
+    // 9. FRAME TICK LOOP ENGINE
+    // ==========================================
+    function updateFrameLogic(modifier) {
+        if (!isGameRunning || isGamePaused) return;
+
+        ecoSubmersible.updateMovement(modifier);
+
+        arrayBackgroundFish.forEach(fish => {
+            fish.x += fish.speed * modifier;
+            if(fish.x > totalLevelWidth) fish.x = -50;
+        });
+
+        arrayNetFragments.forEach(frag => {
+            frag.x += frag.vx * modifier; frag.y += frag.vy * modifier;
+            frag.vy += 30 * modifier; frag.alpha -= 1.2 * modifier;
+        });
+        arrayNetFragments = arrayNetFragments.filter(f => f.alpha > 0);
+
+        arrayTrash.forEach(debris => {
+            if (!debris.isCleaned && computeCollisionDistance(ecoSubmersible.x, ecoSubmersible.y, 35, debris.x, debris.y, debris.hitRadius)) {
+                debris.isCleaned = true; collectedTrashAmount++; reefHealthIndex += 15;
+                totalPlasticsCollectedEver++; saveCurrentDataToBrowser(); recalculateUniqueCounts();
+                playEnhancedAudio('collect');
+                deployExplosionParticles(debris.x, debris.y, '#ffffff');
+                createFloatingTextNode(debris.x, debris.y, "Extracted!", "#00e5ff");
+            }
+        });
+
+        arrayAnimals.forEach(animal => {
+            if (!animal.isFree && computeCollisionDistance(ecoSubmersible.x, ecoSubmersible.y, 35, animal.x, animal.y, animal.hitRadius)) {
+                animal.isFree = true; rescuedAnimalsCounter++; reefHealthIndex += 60;
+                marineSpeciesDatabase[animal.dbRefKey].unlocked = true;
+                saveCurrentDataToBrowser(); recalculateUniqueCounts();
+                
+                if (rescuedAnimalsCounter >= 3) triggerAchievementUnlock('exocist');
+                playEnhancedAudio('rescue');
+                deployExplosionParticles(animal.x, animal.y, '#64ffda');
+
+                for(let i=0; i<12; i++) {
+                    arrayNetFragments.push({
+                        x: animal.x, y: animal.y, vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.5) * 200,
+                        alpha: 1.0, length: Math.random() * 12 + 6
+                    });
+                }
+                triggerRealtimeFactFlash(marineSpeciesDatabase[animal.dbRefKey]);
+            }
+        });
+
+        arrayHazards.forEach(hazard => {
+            if (computeCollisionDistance(ecoSubmersible.x, ecoSubmersible.y, 30, hazard.x, hazard.y, hazard.hitRadius)) {
+                submarineHull -= 36 * modifier; reefHealthIndex -= 60 * modifier; sufferedMineHits = true;
+                playEnhancedAudio('explosion');
+                deployExplosionParticles(ecoSubmersible.x, ecoSubmersible.y, '#ff1744');
+                if (submarineHull <= 0) triggerMissionEnd(false);
+            }
+        });
+
+        arrayParticles.forEach(p => { 
+            p.x += p.moveX * modifier; p.y += p.moveY * modifier; 
+            if(p.isBubble) { p.size += 2 * modifier; p.remainingLife -= 0.8 * modifier; } 
+            else { p.remainingLife -= 1.8 * modifier; }
+        });
+        arrayParticles = arrayParticles.filter(p => p.remainingLife > 0);
+
+        arrayFloatyText.forEach(ft => { ft.y -= 90 * modifier; ft.lifespan -= 0.6 * modifier; });
+        arrayFloatyText = arrayFloatyText.filter(ft => ft.lifespan > 0);
+
+        if (ecoSubmersible.x > totalLevelWidth - 250) {
+            document.body.classList.add('cinematic'); isGameRunning = false;
+            setTimeout(() => { triggerMissionEnd(true); }, 800);
+        }
+
+        document.getElementById('hud-reef-health').innerText = Math.max(0, Math.floor(reefHealthIndex));
+        document.getElementById('hud-trash-count').innerText = `${collectedTrashAmount} / ${targetTrashRequirement}`;
+        let hudHealth = document.getElementById('hud-hull-health');
+        hudHealth.innerText = Math.max(0, Math.floor(submarineHull)) + '%';
+        hudHealth.style.color = submarineHull > 35 ? '#00e676' : '#ff1744';
+
+        document.getElementById('dash-speed-val').innerText = `${Math.floor(ecoSubmersible.currentKnots)} KN`;
+        let calculatedDepth = Math.floor((ecoSubmersible.y / displayHeight) * 350) + 40; 
+        document.getElementById('dash-depth-val').innerText = `${calculatedDepth}M`;
+    }
+
+    // ==========================================
+    // 10. SCREEN RENDERING ENGINE
+    // ==========================================
+    function renderGraphics() {
+        ctx.imageSmoothingEnabled = false;
+
+        let gradient = ctx.createLinearGradient(0, 0, 0, displayHeight);
+        gradient.addColorStop(0, activeBiome.topColor || '#020f26'); 
+        gradient.addColorStop(1, activeBiome.bottomColor || '#05234d');
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, displayWidth, displayHeight);
+
+        if (activeBiome.name === "SUNKEN GALLEON WRECK") {
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            ctx.fillRect(1500 - worldCameraX, displayHeight - 400, 350, 400);
+            ctx.fillRect(3200 - worldCameraX, displayHeight - 350, 500, 350);
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        arrayBackgroundFish.forEach(fish => {
+            let offsetSway = Math.sin((performance.now() / 200) + fish.frequencySeed) * 4;
+            ctx.beginPath(); ctx.ellipse(fish.x - worldCameraX, fish.y + offsetSway, fish.scale, fish.scale * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        });
+
+        arraySceneryFlora.forEach(flora => {
+            let sway = Math.sin((performance.now() / 1200) + flora.swayFrequencyOffset) * 25;
+            ctx.beginPath(); ctx.moveTo(flora.x - worldCameraX, flora.y);
+            ctx.quadraticCurveTo(flora.x - worldCameraX + sway, flora.y - (flora.bladeHeight/2), flora.x - worldCameraX, flora.y - flora.bladeHeight);
+            ctx.lineWidth = 18; ctx.strokeStyle = flora.colorTint; ctx.stroke();
+        });
+
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.15)'; ctx.fillRect(totalLevelWidth - 250 - worldCameraX, 0, 250, displayHeight);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Arial'; ctx.fillText("Restored Zone Gate", totalLevelWidth - 230 - worldCameraX, displayHeight / 2);
+
+        arrayTrash.forEach(debris => {
+            if (debris.isCleaned) return;
+            renderPixelSprite('trash', debris.x - worldCameraX, debris.y, 3);
+        });
+
+        arrayAnimals.forEach(animal => {
+            if (animal.isFree) animal.y -= 75 * dt;
+            renderPixelSprite(animal.dbRefKey, animal.x - worldCameraX, animal.y, 3.2);
+
+            if (!animal.isFree) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+                for (let j = -35; j <= 35; j += 14) {
+                    ctx.beginPath(); ctx.moveTo(animal.x - worldCameraX + j, animal.y - 35); ctx.lineTo(animal.x - worldCameraX + j, animal.y + 35); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(animal.x - worldCameraX - 35, animal.y + j); ctx.lineTo(animal.x - worldCameraX + 35, animal.y + j); ctx.stroke();
+                }
+            }
+        });
+
+        arrayHazards.forEach(hazard => { renderPixelSprite('mine', hazard.x - worldCameraX, hazard.y, 3.5); });
+
+        arrayNetFragments.forEach(frag => {
+            ctx.save(); ctx.globalAlpha = frag.alpha; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(frag.x - worldCameraX, frag.y); ctx.lineTo(frag.x - worldCameraX + frag.length, frag.y + frag.length); ctx.stroke();
+            ctx.restore();
+        });
+
+        arrayParticles.forEach(p => {
+            ctx.save(); ctx.globalAlpha = Math.max(0, p.remainingLife); ctx.fillStyle = p.isBubble ? 'rgba(255,255,255,0.6)' : p.colorValue;
+            ctx.beginPath(); ctx.arc(p.x - worldCameraX, p.y, p.isBubble ? p.size : Math.random()*4+2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        });
+
+        ecoSubmersible.renderSprite();
+
+        arrayFloatyText.forEach(ft => {
+            ctx.save(); ctx.globalAlpha = Math.max(0, ft.lifespan); ctx.fillStyle = ft.color;
+            ctx.font = 'bold 20px Arial'; ctx.textAlign = 'center'; ctx.fillText(ft.msg, ft.x - worldCameraX, ft.y);
+            ctx.restore();
+        });
+
+        if (submarineHull <= 35 && isGameRunning) {
+            let opacity = 0.25 * Math.sin(performance.now() / 180) + 0.35;
+            let vigGrad = ctx.createRadialGradient(displayWidth/2, displayHeight/2, displayWidth/4, displayWidth/2, displayHeight/2, displayWidth/1.2);
+            vigGrad.addColorStop(0, 'rgba(255,0,0,0)'); vigGrad.addColorStop(1, `rgba(255, 17, 68, ${opacity * 0.6})`);
+            ctx.fillStyle = vigGrad; ctx.fillRect(0, 0, displayWidth, displayHeight);
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.015)';
+        for(let i=0; i<displayHeight; i+=6) { ctx.fillRect(0, i, displayWidth, 2); }
+    }
+
+    function gameLoop(currentTime) {
+        dt = (currentTime - lastTime) / 1000; if (dt > 0.1) dt = 0.1; lastTime = currentTime;
+        if (isGameRunning && !isGamePaused) updateFrameLogic(dt);
+        renderGraphics();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ==========================================
+    // 11. SYSTEM MANAGEMENT CONTROLLERS
+    // ==========================================
+    function deployExplosionParticles(originX, originY, particleColor) {
+        for (let i = 0; i < 18; i++) {
+            arrayParticles.push({
+                x: originX, y: originY, moveX: (Math.random() - 0.5) * 450, moveY: (Math.random() - 0.5) * 450,
+                remainingLife: 1.0, isBubble: false, colorValue: particleColor
+            });
+        }
+    }
+
+    function createFloatingTextNode(posX, posY, displayMessage, textColor) {
+        arrayFloatyText.push({ x: posX, y: posY, msg: displayMessage, color: textColor, lifespan: 1.0 });
+    }
+
+    function computeCollisionDistance(p1X, p1Y, rad1, p2X, p2Y, rad2) {
+        const dx = p1X - p2X; const dy = p1Y - p2Y; return Math.sqrt(dx * dx + dy * dy) < (rad1 + rad2);
+    }
+
+    let bannerTimeoutId = null;
+    function triggerRealtimeFactFlash(speciesObj) {
+        const banner = document.getElementById('fact-banner');
+        document.getElementById('fact-popup-icon').innerText = speciesObj.icon;
+        document.getElementById('fact-popup-title').innerText = `${speciesObj.name} LIBERATED`;
+        document.getElementById('fact-popup-text').innerText = speciesObj.fact;
+        
+        banner.classList.add('active');
+        if(bannerTimeoutId) clearTimeout(bannerTimeoutId);
+        bannerTimeoutId = setTimeout(() => { banner.classList.remove('active'); }, 6500);
+    }
+
+    function togglePauseState() {
+        if (!isGameRunning) return;
+        isGamePaused = !isGamePaused;
+        if (isGamePaused) pauseScreen.classList.remove('hidden');
+        else { pauseScreen.classList.add('hidden'); lastTime = performance.now(); }
+    }
+
+    function abortToMainMenu() {
+        isGameRunning = false; isGamePaused = false;
+        pauseScreen.classList.add('hidden'); endScreen.classList.add('hidden');
+        liveHUD.classList.add('hidden'); subDash.classList.add('hidden');
+        menuScreen.classList.remove('hidden');
+        document.body.classList.remove('cinematic');
+    }
+
+    function openMapSelection() {
+        menuScreen.classList.add('hidden'); mapSelectScreen.classList.remove('hidden');
+        const target = document.getElementById('map-selection-target'); target.innerHTML = "";
+
+        const cardRandom = document.createElement('div');
+        cardRandom.className = `map-card ${selectedBiomeIndex === -1 ? 'selected' : ''}`;
+        cardRandom.onclick = () => selectMapIndexLink(-1, cardRandom);
+        cardRandom.innerHTML = `<h4>🎲 RANDOM RADAR SCAN</h4><p>Let command select coordinates automatically.</p>`;
+        target.appendChild(cardRandom);
+
+        biomeConfigurations.forEach((b, index) => {
+            const card = document.createElement('div');
+            card.className = `map-card ${selectedBiomeIndex === index ? 'selected' : ''}`;
+            card.onclick = () => selectMapIndexLink(index, card);
+            card.innerHTML = `<h4>${b.name}</h4><p>Deploy directly to this localized ecosystem tier.</p>`;
+            target.appendChild(card);
+        });
+    }
+
+    function selectMapIndexLink(index, cardElement) {
+        selectedBiomeIndex = index;
+        document.querySelectorAll('.map-card').forEach(c => c.classList.remove('selected'));
+        cardElement.classList.add('selected');
+    }
+
+    function confirmMapSelection() { mapSelectScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); }
+    function closeMapSelection() { mapSelectScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); }
+
+    let soundStylePreset = 'cyber';
+    function openSettings(origin) {
+        settingsOriginSource = origin;
+        if (origin === 'main') menuScreen.classList.add('hidden');
+        if (origin === 'pause') pauseScreen.classList.add('hidden');
+        settingsScreen.classList.remove('hidden');
+        document.getElementById('volume-slider').value = masterSoundVolume;
+        document.getElementById('audio-style-select').value = soundStylePreset;
+    }
+
+    function updateVolumeSettings(val) { masterSoundVolume = parseFloat(val); }
+    function updateAudioStyleSettings(val) { soundStylePreset = val; }
+    function closeSettings() {
+        settingsScreen.classList.add('hidden');
+        if (settingsOriginSource === 'main') menuScreen.classList.remove('hidden');
+        if (settingsOriginSource === 'pause') pauseScreen.classList.remove('hidden');
+    }
+
+    function showTutorial() { initAudioEngine(); triggerAchievementUnlock('firstDive'); menuScreen.classList.add('hidden'); tutorialScreen.classList.remove('hidden'); }
+    function pressStartGame() {
+        initAudioEngine(); tutorialScreen.classList.add('hidden'); endScreen.classList.add('hidden');
+        isGamePaused = false; pauseScreen.classList.add('hidden'); liveHUD.classList.remove('hidden'); subDash.classList.remove('hidden');
+        activeBiome = biomeConfigurations[0]; // Fallback initialize step
+        assembleOceanLevel();
+        lastTime = performance.now(); isGameRunning = true;
+    }
+
+    function showGlossary() {
+        menuScreen.classList.add('hidden'); glossaryScreen.classList.remove('hidden');
+        const grid = document.getElementById('glossary-render-target'); grid.innerHTML = "";
+        Object.keys(marineSpeciesDatabase).forEach(k => {
+            const item = marineSpeciesDatabase[k]; const card = document.createElement('div');
+            card.className = `glossary-card ${item.unlocked ? '' : 'locked'}`;
+            card.innerHTML = `
+                <div class="g-avatar" style="background:${item.color};">${item.unlocked ? item.icon : '❓'}</div>
+                <div class="g-info">
+                    <h4>${item.unlocked ? item.name : 'Species Locked'}</h4>
+                    <p>${item.unlocked ? item.fact : 'Rescue this animal in operational zones to decode data profiles.'}</p>
+                </div>`;
+            grid.appendChild(card);
+        });
+
+        const bTarget = document.getElementById('ach-badge-target'); bTarget.innerHTML = "";
+        Object.keys(globalAchievementsDatabase).forEach(k => {
+            const a = globalAchievementsDatabase[k]; const span = document.createElement('div');
+            span.className = `ach-badge ${a.unlocked ? 'unlocked' : ''}`; span.innerText = `${a.unlocked ? '🏆' : '🔒'} ${a.title}`;
+            span.title = a.desc; bTarget.appendChild(span);
+        });
+    }
+
+    function hideGlossary() { glossaryScreen.classList.add('hidden'); menuScreen.classList.remove('hidden'); }
+
+    function triggerMissionEnd(isVictory) {
+        isGameRunning = false; liveHUD.classList.add('hidden'); subDash.classList.add('hidden'); endScreen.classList.remove('hidden');
+        const title = document.getElementById('end-title'); const stats = document.getElementById('end-statistics');
+
+        if (isVictory) {
+            playEnhancedAudio('victory');
+            title.innerText = "Tactical Extraction Complete!"; title.style.color = "#00e676";
+            
+            if (collectedTrashAmount >= targetTrashRequirement) triggerAchievementUnlock('janitor');
+            if (rescuedAnimalsCounter >= 4) triggerAchievementUnlock('liberator');
+            if (!sufferedMineHits) triggerAchievementUnlock('deity');
+            if (submarineHull <= 20) triggerAchievementUnlock('ironHull');
+            
+            let completionPercent = Math.floor((collectedTrashAmount / targetTrashRequirement) * 100);
+            let feedbackText = (completionPercent === 100) ? "Perfect sweep! The local ecosystem is entirely clean." : "Successful containment sweep.";
+
+            stats.innerHTML = `
+                <p>Mission Success! You extracted <span style="color:#00e5ff; font-weight:bold;">${collectedTrashAmount} / ${targetTrashRequirement} plastics</span> and liberated <span style="color:#00e676; font-weight:bold;">${rescuedAnimalsCounter} marine animals</span>.</p>
+                <hr style="border: 1px solid rgba(255,255,255,0.1); margin: 15px 0;">
+                <p style="font-size: 1.05rem; color: #81d4fa;"><strong>Command Evaluation:</strong> ${feedbackText}</p>`;
+        } else {
+            playEnhancedAudio('explosion');
+            title.innerText = "Hull Integrity Failed"; title.style.color = "#ff1744";
+            stats.innerHTML = `<p>The vehicle sustained critical structural damage from industrial mine hazards.</p>`;
+        }
+    }
+
+    // Default running background state initialization
+    activeBiome = biomeConfigurations[0];
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
